@@ -1,0 +1,2 @@
+# File di folder deploy/ dijalankan di Linux (VPS): wajib line ending LF, bukan CRLF Windows
+deploy/** text eol=lf

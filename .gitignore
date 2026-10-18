@@ -1,0 +1,3 @@
+# Catatan brainstorming ini berisi key Midtrans & Mailtrap: jangan ikut di-push.
+# (.env backend & frontend sudah diabaikan oleh .gitignore di foldernya masing-masing)
+/CLAUDE.md
