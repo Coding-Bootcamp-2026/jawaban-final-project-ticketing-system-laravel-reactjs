@@ -158,7 +158,7 @@ php artisan queue:work
 # 3. Terminal ketiga (masih di folder backend): expire otomatis
 php artisan schedule:work
 
-# 4. Terminal keempat: frontend
+# 4. Terminal keempat (dari folder root proyek): frontend
 cd frontend
 npm install
 cp .env.example .env            # isi VITE_MIDTRANS_CLIENT_KEY
@@ -282,6 +282,10 @@ DB_PASSWORD=
 QUEUE_CONNECTION=database
 ```
 
+> Di `.env` bawaan Laravel 13, `DB_CONNECTION` masih `sqlite` dan baris `DB_HOST` sampai `DB_PASSWORD` masih diawali
+> tanda `#` (komentar). Hapus tanda `#` dan ubah nilainya seperti di atas. `FRONTEND_URL` belum ada, jadi tambahkan
+> sendiri di bawah `APP_URL`.
+
 Lakukan perubahan yang sama di `.env.example`, tetapi **tanpa** nilai rahasia.
 
 Lalu di 📄 `backend/config/app.php`, ubah timezone dan tambahkan `frontend_url` di bawah `url`:
@@ -308,7 +312,9 @@ Lalu di 📄 `backend/config/app.php`, ubah timezone dan tambahkan `frontend_url
 php artisan install:api
 ```
 
-Jawab **yes** saat ditanya apakah ingin menjalankan migration.
+Jawab **yes** saat ditanya apakah ingin menjalankan migration. Di akhir proses muncul pesan
+`Please add the [Laravel\Sanctum\HasApiTokens] trait to your User model`. Itu dikerjakan di langkah 1.5:
+model `User` yang kita salin sudah memakai `HasApiTokens`.
 
 💡 **Penjelasan:** `install:api` memasang **Laravel Sanctum**, membuat file `routes/api.php` (semua route di dalamnya
 otomatis berawalan `/api`), dan membuat tabel `personal_access_tokens` untuk menyimpan token login.
@@ -1565,6 +1571,10 @@ class TicketTypeResource extends JsonResource
 
 ### 2.5 Controller auth
 
+```bash
+php artisan make:controller AuthController
+```
+
 📄 `backend/app/Http/Controllers/AuthController.php`
 
 ```php
@@ -1636,6 +1646,12 @@ class AuthController extends Controller
 - Pesan login salah sengaja dibuat umum ("Email atau password salah") agar penyerang tidak tahu email mana yang terdaftar.
 
 ### 2.6 Controller event (publik & admin)
+
+```bash
+php artisan make:controller EventController
+php artisan make:controller Admin/EventController
+php artisan make:controller Admin/TicketTypeController
+```
 
 📄 `backend/app/Http/Controllers/EventController.php`
 
@@ -1925,7 +1941,7 @@ Jika ingin mengetik manual, gunakan header `Accept: application/json` dan `Autho
 | Uji | Hasil yang diharapkan |
 |---|---|
 | `GET /api/me` tanpa token | 401 `Unauthenticated.` |
-| `GET /api/admin/stats` dengan token customer | 403 `Anda tidak memiliki akses...` |
+| `GET /api/admin/events` dengan token customer | 403 `Anda tidak memiliki akses ke halaman ini.` |
 | `POST /api/register` dengan body kosong | 422 + pesan Bahasa Indonesia |
 | `GET /api/events/pameran-seni-rupa-nusantara` | 404 (event draft) |
 
@@ -1959,7 +1975,12 @@ npm install axios react-router lucide-react
 npm install tailwindcss @tailwindcss/vite
 ```
 
-Hapus file contoh yang tidak dipakai: `src/App.css` dan folder `src/assets`.
+Saat `npm create vite` berjalan, jawab dua pertanyaan berikut:
+
+- **Which linter to use?** → pilih **Oxlint** (proyek ini memakai `npm run lint` = `oxlint`).
+- **Install with npm and start now?** → pilih **No**, karena paket dipasang dengan perintah berikutnya.
+
+Hapus file contoh yang tidak dipakai: `src/App.css`, folder `src/assets`, dan `public/icons.svg`.
 
 💡 **Penjelasan paket:**
 - `axios` untuk request HTTP ke Laravel.
@@ -3320,6 +3341,9 @@ Buka <http://localhost:5173>.
 - [ ] Detail event menampilkan jenis tiket dan sisa kuota
 - [ ] Register, login, logout berfungsi; navbar berubah sesuai status login
 
+> Uji login dengan akun customer `budi@tiket.test`. Akun admin langsung diarahkan ke `/admin`, yang baru dibuat di P4,
+> jadi untuk sementara tampil halaman "tidak ditemukan". Itu normal.
+
 ---
 
 ## P4 — Halaman Admin: CRUD Event & Jenis Tiket
@@ -4419,6 +4443,11 @@ class OrderService
 
 ### 5.3 Controller & route
 
+```bash
+php artisan make:controller CheckoutController --invokable
+php artisan make:controller OrderController
+```
+
 📄 `backend/app/Http/Controllers/CheckoutController.php`
 
 ```php
@@ -4485,7 +4514,8 @@ class OrderController extends Controller
 }
 ```
 
-Tambahkan di 📄 `backend/routes/api.php`, di dalam grup `auth:sanctum` (sebelum grup admin):
+Tambahkan di 📄 `backend/routes/api.php`. Baris `use` diletakkan di bagian atas file bersama `use` lainnya,
+sedangkan baris route di dalam grup `auth:sanctum` (sebelum grup admin):
 
 ```php
 use App\Http\Controllers\CheckoutController;
@@ -4514,7 +4544,7 @@ Body `POST /api/checkout` (token customer):
 |---|---|
 | Checkout 3 tiket Front Row (kuota 5) | 201, `sold` menjadi 3 |
 | Checkout lagi 3 tiket Front Row | 422 `Sisa kuota tiket Front Row tinggal 2.` |
-| `ticket_type_id` sama dua kali | 422 `Jenis tiket tidak boleh duplikat.` |
+| `ticket_type_id` sama dua kali | 422 `Jenis tiket tidak boleh duplikat. (dan 1 kesalahan lainnya)` |
 | Tiket milik event draft (id 9) | 422 `Tiket Umum belum dijual.` |
 
 ### 🧑‍🏫 Catatan Mengajar P5
@@ -5327,7 +5357,8 @@ import PaymentStatus from './pages/customer/PaymentStatus'
 
 ### 6.5 Mencoba pembayaran Sandbox
 
-1. Login sebagai `budi@tiket.test`, pilih tiket, klik **Bayar Sekarang**.
+1. Login sebagai `budi@tiket.test`, buka sebuah event, pilih jumlah tiket, klik **Beli Tiket**, lalu di halaman Checkout
+   klik **Bayar Sekarang**.
 2. Di popup, pilih **Virtual Account → BCA**, lalu salin nomor VA.
 3. Buka **Midtrans Payment Simulator** <https://simulator.sandbox.midtrans.com>, pilih BCA Virtual Account,
    tempel nomor VA, lalu bayar.
@@ -5812,6 +5843,10 @@ class OrderService
 
 ### 7.4 Controller & route webhook
 
+```bash
+php artisan make:controller MidtransNotificationController --invokable
+```
+
 📄 `backend/app/Http/Controllers/MidtransNotificationController.php`
 
 ```php
@@ -5844,7 +5879,7 @@ class MidtransNotificationController extends Controller
 }
 ```
 
-Tambahkan di 📄 `backend/routes/api.php`, **di luar** grup `auth:sanctum`:
+Tambahkan di 📄 `backend/routes/api.php` (baris `use` di bagian atas file), **di luar** grup `auth:sanctum`:
 
 ```php
 use App\Http\Controllers\MidtransNotificationController;
@@ -5936,6 +5971,8 @@ Contoh isi notifikasi `settlement` (header `User-Agent: Veritrans`, `Content-Typ
 ### 🧑‍🏫 Catatan Mengajar P7
 
 - Demo serangan: kirim notifikasi palsu dari Postman (**folder 4 → signature palsu**). Hasilnya 403.
+  Untuk request **Notifikasi settlement**, isi dulu variabel koleksi `server_key` dan jalankan request **Checkout** di folder 3 agar
+  `order_code` terisi. Signature dihitung otomatis oleh script Postman.
 - Demo idempoten: kirim notifikasi `settlement` yang sama dua kali. Jumlah tiket tidak bertambah.
   Cara paling meyakinkan: di inspector ngrok (<http://127.0.0.1:4040>) pilih notifikasi `settlement` asli dari Midtrans,
   lalu klik **Replay**. Signature-nya asli sehingga lolos verifikasi, tetapi tiket dan email tetap tidak dobel.
@@ -5955,6 +5992,10 @@ Contoh isi notifikasi `settlement` (header `User-Agent: Veritrans`, `Content-Typ
 **Tujuan:** menampilkan tiket dengan QR code, membatalkan order yang tidak dibayar secara otomatis, dan membuat simulator webhook.
 
 ### 8.1 Backend "Tiket Saya"
+
+```bash
+php artisan make:controller MyTicketController --invokable
+```
 
 📄 `backend/app/Http/Controllers/MyTicketController.php`
 
@@ -5986,7 +6027,7 @@ class MyTicketController extends Controller
 }
 ```
 
-Tambahkan route di grup `auth:sanctum`:
+Tambahkan di `routes/api.php` (baris `use` di bagian atas file, route di dalam grup `auth:sanctum`):
 
 ```php
 use App\Http\Controllers\MyTicketController;
@@ -5999,8 +6040,9 @@ user yang login dan order-nya sudah `paid`.
 
 ### 8.2 Frontend "Tiket Saya" + QR
 
+Di terminal frontend (folder `frontend`):
+
 ```bash
-cd frontend
 npm install react-qr-code
 ```
 
@@ -6231,11 +6273,16 @@ php artisan schedule:work
 - `expireOverdueOrders()` (sudah ditulis di P7) memberi jeda 5 menit setelah `expires_at`, agar notifikasi Midtrans
   yang terlambat masih sempat diproses lebih dulu.
 - Setiap order dikunci (`lockForUpdate`) dan dicek ulang statusnya, karena bisa saja webhook mengubahnya di saat yang sama.
-- Di server produksi, scheduler dijalankan cron setiap menit: `* * * * * php /path/artisan schedule:run`.
+- Di server produksi, `schedule:work` diganti cron yang menjalankan `php artisan schedule:run` setiap menit
+  (lihat P10, 10.5 Langkah 11).
 
 ### 8.4 Simulator webhook (tanpa ngrok)
 
 Command khusus development untuk meniru notifikasi Midtrans, lengkap dengan signature yang valid:
+
+```bash
+php artisan make:command SimulateMidtransNotification
+```
 
 📄 `backend/app/Console/Commands/SimulateMidtransNotification.php`
 
@@ -6334,6 +6381,9 @@ php artisan midtrans:simulate INV-20261014-ABC123 expire
 
 ```bash
 php artisan make:request Admin/CheckinRequest
+php artisan make:controller Admin/CheckinController --invokable
+php artisan make:controller Admin/OrderController
+php artisan make:controller Admin/StatsController --invokable
 ```
 
 📄 `backend/app/Http/Requests/Admin/CheckinRequest.php`
@@ -6546,8 +6596,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
 ### 9.2 Frontend
 
+Di terminal frontend (folder `frontend`):
+
 ```bash
-cd frontend
 npm install html5-qrcode
 ```
 
@@ -7186,8 +7237,11 @@ export default function App() {
 
 ### 🧑‍🏫 Catatan Mengajar P9
 
-- Demo dua perangkat: buka "Tiket Saya" di HP (atau tab lain), lalu scan dengan webcam laptop di halaman Scanner.
-- Untuk membuka scanner dari HP, frontend harus HTTPS (mis. `ngrok http 5173`). Jika repot, cukup gunakan webcam laptop.
+- Demo scan tanpa pengaturan jaringan: buka "Tiket Saya" di laptop, perbesar QR, lalu foto layar itu dengan HP.
+  Buka halaman Scanner di laptop dan tunjukkan foto QR di HP ke webcam laptop.
+- Memakai **HP sebagai scanner** butuh HTTPS dan API yang bisa dijangkau dari HP. Cara paling mudah adalah setelah
+  deploy (P10, 10.5 Langkah 12). Membuka `ngrok http 5173` saja tidak cukup, karena API masih menunjuk ke
+  `localhost:8000` milik laptop.
 - Scan tiket yang sama dua kali untuk menunjukkan peringatan "sudah dipakai".
 
 ### ✅ Checkpoint P9
