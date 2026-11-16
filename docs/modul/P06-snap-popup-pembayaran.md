@@ -43,7 +43,7 @@ return [
 
 > Setelah mengubah `.env` atau file config, jalankan `php artisan config:clear` jika nilai baru belum terbaca.
 >
-> `MIDTRANS_NOTIFICATION_URL` biarkan kosong selama development. Variabel ini baru dipakai saat deploy (P10, Langkah 7).
+> `MIDTRANS_NOTIFICATION_URL` biarkan kosong selama development. Variabel ini baru dipakai saat deploy ([panduan deploy, H3](P10b-deploy-vps.md#h3-isi-file-env)).
 
 ## 6.2 MidtransService
 

@@ -865,7 +865,7 @@ export default function App() {
 - Demo scan tanpa pengaturan jaringan: buka "Tiket Saya" di laptop, perbesar QR, lalu foto layar itu dengan HP.
   Buka halaman Scanner di laptop dan tunjukkan foto QR di HP ke webcam laptop.
 - Memakai **HP sebagai scanner** butuh HTTPS dan API yang bisa dijangkau dari HP. Cara paling mudah adalah setelah
-  deploy (P10, 10.5 Langkah 12). Membuka `ngrok http 5173` saja tidak cukup, karena API masih menunjuk ke
+  deploy ([panduan deploy, M2](P10b-deploy-vps.md#m2-checklist-di-browser)). Membuka `ngrok http 5173` saja tidak cukup, karena API masih menunjuk ke
   `localhost:8000` milik laptop.
 - Scan tiket yang sama dua kali untuk menunjukkan peringatan "sudah dipakai".
 

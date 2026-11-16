@@ -37,6 +37,7 @@ Dokumen ini adalah **modul mengajar langkah demi langkah**, mulai dari instalasi
 | P8 | [Tiket Saya + QR, Expire Otomatis](docs/modul/P08-tiket-saya-qr-expire.md) |
 | P9 | [Scanner Check-in, Transaksi & Dashboard](docs/modul/P09-scanner-transaksi-dashboard.md) |
 | P10 | [Pengujian, Bug Fix & Deploy](docs/modul/P10-pengujian-bugfix-deploy.md) |
+| P10 (lanjutan) | [Panduan Deploy ke VPS DigitalOcean](docs/modul/P10b-deploy-vps.md) |
 | P11 | [Presentasi](docs/modul/P11-presentasi.md) |
 | — | [Lampiran](docs/modul/lampiran.md) |
 
@@ -128,7 +129,7 @@ final-project-ticketing-system-laravel-reactjs/
 │   ├── lang/id/validation.php
 │   ├── resources/views/mail/    # template email (Markdown)
 │   └── routes/api.php, console.php
-├── deploy/                      # konfigurasi VPS (P10): nginx.conf, supervisor.conf, cron, deploy.sh
+├── deploy/                      # konfigurasi VPS (panduan deploy): nginx.conf, supervisor.conf, cron, deploy.sh
 ├── frontend/                    # React + Vite + Tailwind
 │   ├── e2e/                     # smoke test Playwright (helpers.js, smoke.spec.js)
 │   ├── playwright.config.js

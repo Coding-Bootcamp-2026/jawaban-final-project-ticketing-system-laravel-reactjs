@@ -285,7 +285,7 @@ php artisan schedule:work
   yang terlambat masih sempat diproses lebih dulu.
 - Setiap order dikunci (`lockForUpdate`) dan dicek ulang statusnya, karena bisa saja webhook mengubahnya di saat yang sama.
 - Di server produksi, `schedule:work` diganti cron yang menjalankan `php artisan schedule:run` setiap menit
-  (lihat P10, 10.5 Langkah 11).
+  (lihat [panduan deploy, L2](P10b-deploy-vps.md#l2-scheduler-expire-otomatis-dengan-cron)).
 
 ## 8.4 Simulator webhook (tanpa ngrok)
 
