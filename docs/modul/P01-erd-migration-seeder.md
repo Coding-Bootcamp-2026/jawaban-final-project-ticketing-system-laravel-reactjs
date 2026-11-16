@@ -484,6 +484,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
@@ -492,6 +493,8 @@ use Illuminate\Support\Str;
 #[Fillable(['title', 'slug', 'description', 'venue', 'start_at', 'banner', 'status'])]
 class Event extends Model
 {
+    use HasFactory;
+
     protected function casts(): array
     {
         return [
@@ -535,6 +538,7 @@ class Event extends Model
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -542,6 +546,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['event_id', 'name', 'price', 'quota', 'sold'])]
 class TicketType extends Model
 {
+    use HasFactory;
+
     // Nilai default saat membuat data baru
     protected $attributes = [
         'sold' => 0,
@@ -584,6 +590,7 @@ class TicketType extends Model
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -592,6 +599,8 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 #[Fillable(['user_id', 'order_code', 'total', 'status', 'snap_token', 'expires_at', 'paid_at'])]
 class Order extends Model
 {
+    use HasFactory;
+
     protected function casts(): array
     {
         return [
@@ -645,6 +654,7 @@ class Order extends Model
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -652,6 +662,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['order_id', 'ticket_type_id', 'qty', 'price'])]
 class OrderItem extends Model
 {
+    use HasFactory;
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
@@ -682,12 +694,15 @@ class OrderItem extends Model
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(['order_item_id', 'code', 'checked_in_at'])]
 class Ticket extends Model
 {
+    use HasFactory;
+
     protected function casts(): array
     {
         return [
@@ -710,12 +725,15 @@ class Ticket extends Model
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(['order_id', 'transaction_id', 'payment_type', 'transaction_status', 'raw_response'])]
 class Payment extends Model
 {
+    use HasFactory;
+
     protected function casts(): array
     {
         return [
@@ -739,6 +757,9 @@ class Payment extends Model
   Kode order lebih aman ditampilkan daripada id berurutan (1, 2, 3...).
 - **`releaseQuota()`** mengembalikan kuota. Method ini dipakai nanti di P6–P8.
 - `HasApiTokens` di model `User` memberi method `createToken()` milik Sanctum.
+- **`HasFactory`** membuat model bisa dibuatkan data palsu lewat factory, mis. `Event::factory()->create()`. Factory
+  dipakai oleh test otomatis di `backend/tests`, dan file-nya ada di `backend/database/factories`. Aplikasi tetap
+  berjalan normal walaupun factory belum dibuat.
 
 ## 1.6 Seeder
 

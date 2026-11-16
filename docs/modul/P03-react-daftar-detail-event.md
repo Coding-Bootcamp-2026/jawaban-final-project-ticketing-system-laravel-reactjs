@@ -948,9 +948,8 @@ export default function EventDetail() {
                 return (
                   <div
                     key={type.id}
-                    className={`rounded-xl border p-4 transition ${
-                      qty > 0 ? 'border-indigo-500 bg-indigo-50/50' : 'border-slate-200'
-                    } ${soldOut ? 'opacity-60' : ''}`}
+                    className={`rounded-xl border p-4 transition ${qty > 0 ? 'border-indigo-500 bg-indigo-50/50' : 'border-slate-200'
+                      } ${soldOut ? 'opacity-60' : ''}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -960,13 +959,12 @@ export default function EventDetail() {
                         </p>
                       </div>
                       <span
-                        className={`text-xs font-medium ${
-                          soldOut
-                            ? 'text-rose-600'
-                            : type.remaining <= 10
-                              ? 'text-amber-600'
-                              : 'text-slate-500'
-                        }`}
+                        className={`text-xs font-medium ${soldOut
+                          ? 'text-rose-600'
+                          : type.remaining <= 10
+                            ? 'text-amber-600'
+                            : 'text-slate-500'
+                          }`}
                       >
                         {soldOut ? 'Habis' : `Sisa ${type.remaining}`}
                       </span>
