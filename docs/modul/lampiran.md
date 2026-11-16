@@ -47,7 +47,7 @@ Contoh response checkout:
 | Jebakan | Ditangani di |
 |---|---|
 | `gross_amount` harus sama dengan total `item_details` | `MidtransService::createSnapToken()`: total dihitung dari `order_items` yang sama |
-| `order_id` tidak boleh dipakai ulang | `OrderService::generateOrderCode()`, setiap checkout = order baru |
+| `order_id` tidak boleh dipakai ulang | `OrderService::generateOrderCode()` membuat kode unik, setiap checkout = order baru |
 | `gross_amount` webhook berupa string | `MidtransService::isValidSignature()` memakai nilai apa adanya |
 | Webhook datang lebih dari sekali | `OrderService::handleNotification()`: lock + cek status |
 | Kuota tertahan order yang tidak dibayar | Webhook `expire` + scheduler `orders:expire` |

@@ -209,7 +209,13 @@ class OrderService
     private function generateOrderCode(): string
     {
         // Contoh: INV-20261014-K7Q2XM
-        return 'INV-'.now()->format('Ymd').'-'.Str::upper(Str::random(6));
+        // Ulangi sampai kodenya belum pernah dipakai. Tanpa pengecekan ini,
+        // dua order bisa mendapat kode kembar dan checkout gagal (error 500).
+        do {
+            $code = 'INV-'.now()->format('Ymd').'-'.Str::upper(Str::random(6));
+        } while (Order::where('order_code', $code)->exists());
+
+        return $code;
     }
 
     private function generateTicketCode(): string
