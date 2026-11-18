@@ -172,6 +172,9 @@ cd frontend
 npm install
 cp .env.example .env            # isi VITE_MIDTRANS_CLIENT_KEY
 npm run dev                     # http://localhost:5173
+
+# 5. Terminal kelima (dari folder manapun): redirect notification midtrans to localhost:8000 (laravel)
+ngrok http 8000
 ```
 
 Akun demo hasil seeder (password semua: `password`):
