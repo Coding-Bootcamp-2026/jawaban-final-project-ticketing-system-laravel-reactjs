@@ -727,13 +727,17 @@ npm run preview    # mencoba hasil build secara lokal
 
 ## 10.5 Deploy ke VPS
 
-Panduan deploy sekarang ada di file tersendiri, ditulis langkah demi langkah untuk pemula dengan contoh DigitalOcean:
+Panduan deploy ada di file tersendiri, ditulis langkah demi langkah untuk pemula. Pilih sesuai penyedia VPS:
 
-👉 **[P10 (lanjutan) — Panduan Deploy ke VPS DigitalOcean](P10b-deploy-vps.md)**
+👉 **[P10 (lanjutan) — Panduan Deploy ke VPS Sumopod](P10c-deploy-sumopod.md)**: penyedia lokal, bayar dengan rupiah,
+VPS dan domain dibeli di satu dashboard. Sudah dipraktikkan sampai pembayaran Midtrans berhasil.
 
-Isinya: istilah penting, lembar catatan, membuat Droplet, mengarahkan domain, SSH pertama kali, firewall, pemasangan
+👉 **[P10 (lanjutan) — Panduan Deploy ke VPS DigitalOcean](P10b-deploy-vps.md)**: bayar dengan kartu kredit/PayPal,
+domain dibeli di tempat lain.
+
+Isi kedua panduan: istilah penting, lembar catatan, membuat Droplet, mengarahkan domain, SSH pertama kali, firewall, pemasangan
 software, database, deploy key untuk repo privat, `.env` produksi, Nginx, HTTPS, Supervisor dan cron, uji akhir,
-perawatan (deploy ulang, backup, menghapus Droplet), serta tabel masalah umum. Setiap langkah dilengkapi contoh hasil yang
+perawatan (deploy ulang, backup, biaya), serta tabel masalah umum. Setiap langkah dilengkapi contoh hasil yang
 seharusnya muncul.
 
 ## 🧑‍🏫 Catatan Mengajar P10

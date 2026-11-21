@@ -30,4 +30,4 @@
 
 ---
 
-⬅️ [P10 (lanjutan) — Panduan Deploy ke VPS DigitalOcean](P10b-deploy-vps.md) · 🏠 [Daftar isi](../../README.md#daftar-isi) · [Lampiran](lampiran.md) ➡️
+⬅️ [P10 (lanjutan) — Panduan Deploy ke VPS Sumopod](P10c-deploy-sumopod.md) · 🏠 [Daftar isi](../../README.md#daftar-isi) · [Lampiran](lampiran.md) ➡️

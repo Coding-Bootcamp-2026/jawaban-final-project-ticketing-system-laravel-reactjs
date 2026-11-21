@@ -38,6 +38,7 @@ Dokumen ini adalah **modul mengajar langkah demi langkah**, mulai dari instalasi
 | P9 | [Scanner Check-in, Transaksi & Dashboard](docs/modul/P09-scanner-transaksi-dashboard.md) |
 | P10 | [Pengujian, Bug Fix & Deploy](docs/modul/P10-pengujian-bugfix-deploy.md) |
 | P10 (lanjutan) | [Panduan Deploy ke VPS DigitalOcean](docs/modul/P10b-deploy-vps.md) |
+| P10 (lanjutan) | [Panduan Deploy ke VPS Sumopod](docs/modul/P10c-deploy-sumopod.md) |
 | P11 | [Presentasi](docs/modul/P11-presentasi.md) |
 | — | [Lampiran](docs/modul/lampiran.md) |
 

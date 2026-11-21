@@ -16,6 +16,9 @@ Panduan ini membawa aplikasi Tiket Event dari laptop sampai **online di internet
 > DigitalOcean dan GitHub, DNS, penerbitan sertifikat HTTPS sungguhan, dan webhook Midtrans lewat internet.
 > Jika tampilan panel sedikit berbeda, cari menu dengan nama yang sama.
 
+> Memakai **Sumopod** (penyedia lokal, bayar dengan rupiah)? Ikuti [Panduan Deploy ke VPS Sumopod](P10c-deploy-sumopod.md).
+> Panduan itu sudah dipraktikkan di VPS sungguhan sampai pembayaran Midtrans berhasil.
+
 ## Daftar isi
 
 - [Bagian 0 — Sebelum mulai](#bagian-0--sebelum-mulai)
@@ -892,6 +895,10 @@ ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA...panjang... vps-tiket-event
 
 Menu **Settings** hanya muncul untuk admin repo. Untuk repo organisasi, minta admin organisasi menambahkannya.
 
+> Muncul *Deploy keys are disabled for this repository*? Organisasi GitHub yang baru dibuat **mematikan deploy key
+> secara bawaan**. Owner organisasi harus mengaktifkannya: foto profil → **Organizations** → **Settings** di samping nama
+> organisasi → bagian *Access* → **Member privileges** → **Deploy keys** → **Enabled** → **Save**.
+
 **3. Uji koneksi** — 🖥️ **VPS (deploy):**
 
 ```bash
@@ -1606,6 +1613,7 @@ Hanya setelah akun Midtrans diverifikasi: ganti key ke Production, set `MIDTRANS
 | `composer install`: `symfony/... requires php >=8.4.1` | PHP masih 8.3 (image Ubuntu 24.04) → buat Droplet dengan Ubuntu 26.04 |
 | `composer`/`npm` berhenti dengan `Killed` | RAM habis → tambah swap (D5) |
 | `git clone`: `Permission denied (publickey)` | Repo privat tanpa deploy key → G2b |
+| GitHub: `Deploy keys are disabled for this repository` | Organisasi mematikan deploy key (bawaan organisasi baru) → owner mengaktifkannya di **Member privileges** (G2b) |
 | `SQLSTATE[HY000] [1045] Access denied for user 'tiket'` | `DB_PASSWORD` di `.env` tidak sama dengan password di F2 → perbaiki, lalu `php artisan optimize` |
 | `502 Bad Gateway` | PHP-FPM mati → `sudo systemctl restart php8.5-fpm` |
 | Error 500, log berisi `Permission denied` di `storage/` | Ulangi kedua perintah `setfacl` (H2) |
@@ -1646,4 +1654,4 @@ Hanya setelah akun Midtrans diverifikasi: ganti key ke Production, set `MIDTRANS
 
 ---
 
-⬅️ [P10 — Pengujian, Bug Fix & Deploy](P10-pengujian-bugfix-deploy.md) · 🏠 [Daftar isi](../../README.md#daftar-isi) · [P11 — Presentasi](P11-presentasi.md) ➡️
+⬅️ [P10 — Pengujian, Bug Fix & Deploy](P10-pengujian-bugfix-deploy.md) · 🏠 [Daftar isi](../../README.md#daftar-isi) · [P10 (lanjutan) — Panduan Deploy ke VPS Sumopod](P10c-deploy-sumopod.md) ➡️
