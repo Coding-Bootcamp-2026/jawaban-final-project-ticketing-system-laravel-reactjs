@@ -333,6 +333,7 @@ Pada deploy percobaan, DNS sudah aktif beberapa menit setelah record dibuat. Jik
 | Hasil | Artinya |
 |---|---|
 | `*** dns.google can't find domainanda.my.id: Server failed` | Belum ada record di DNS Management, atau baru saja dibuat. DNS Sumopod belum menjawab apa pun sebelum ada record pertama. Tunggu 5–10 menit lalu ulangi |
+| Hanya baris `Name:` tanpa baris `Address` | Domain sudah aktif, tetapi tidak ada A record (mis. record pernah dihapus) → buat A record (D3) |
 | `Non-existent domain` | Domain belum selesai didaftarkan, atau salah ketik |
 | IP lain | Value record salah ketik |
 
