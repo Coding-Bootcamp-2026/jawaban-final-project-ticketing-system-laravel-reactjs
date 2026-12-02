@@ -165,6 +165,9 @@ Prompt (`PS C:\...>`, `root@...#`, `deploy@...$`) **tidak ikut diketik**. Ketik 
 | `Ctrl+O`, lalu `Enter` | **Menyimpan** file |
 | `Ctrl+X` | Keluar. Jika ditanya *Save modified buffer?*, tekan `Y` lalu `Enter` |
 
+Jika file yang dibuka belum ada, nano menampilkan layar kosong dan file baru dibuat saat disimpan. Cara ini dipakai
+untuk membuat file konfigurasi server di Bagian J, L, dan N.
+
 ---
 
 ## Bagian A — Siapkan kode di GitHub
@@ -200,8 +203,8 @@ git push -u origin main
 - Pastikan `git status` **tidak** menampilkan `.env`, `vendor/`, `node_modules/`, atau `CLAUDE.md`. File `.env`
   diabaikan oleh `.gitignore` di folder `backend` dan `frontend`. `CLAUDE.md` (berisi key) diabaikan oleh `.gitignore`
   di folder utama.
-- `.gitattributes` memaksa file di `deploy/` memakai line ending LF. Tanpa itu, `deploy.sh` gagal dijalankan di Linux
-  dengan error `$'\r': command not found`.
+- Proyek tidak perlu berisi file konfigurasi server. Konfigurasi Nginx, Supervisor, cron, dan skrip deploy dibuat
+  langsung di VPS dengan nano (Bagian J, L, dan N).
 - Repo **publik** paling mudah di-clone. Repo **privat** juga bisa, caranya ada di [Bagian G](#bagian-g--ambil-kode-dari-github).
 
 ---
@@ -482,7 +485,8 @@ Kekurangannya:
 1. `backend/.env`: ubah `APP_URL`, `FRONTEND_URL`, dan `MIDTRANS_NOTIFICATION_URL` ([H3](#h3-isi-file-env)), lalu
    jalankan perintah di [N2](#n2-mengubah-env).
 2. `frontend/.env`: ubah `VITE_API_URL` ([Bagian I](#bagian-i--build-frontend-react)), lalu `npm run build`.
-3. Ulangi [J1](#j1-pasang-konfigurasi) dengan domain baru (config Nginx disalin ulang dari `deploy/nginx.conf`), lalu
+3. Buat ulang config Nginx dari awal, karena Certbot sudah menambahkan baris untuk domain lama: hapus file lama dengan
+   `sudo rm /etc/nginx/sites-available/tiket-event`, ulangi [J1](#j1-pasang-konfigurasi) dengan domain baru, lalu
    `sudo nginx -t` dan `sudo systemctl reload nginx`.
 4. Ulangi [Bagian K](#bagian-k--pasang-https-gratis) (Certbot) untuk domain baru.
 - Jika Certbot menolak dengan pesan `too many certificates already issued`, kuota mingguan untuk nama itu sedang
@@ -1190,59 +1194,31 @@ Peringatan `vulnerability` dari npm atau *Some chunks are larger than 500 kB* bu
 
 ### J1. Pasang konfigurasi
 
+File konfigurasi Nginx **dibuat sendiri** di VPS dengan nano. File ini tidak ada di proyek; isinya disalin dari
+panduan ini.
+
 🖥️ **VPS (deploy):**
 
 ```bash
-cd /var/www/tiket-event
-sudo cp deploy/nginx.conf /etc/nginx/sites-available/tiket-event
-sudo sed -i 's/tiket.domainanda.com/DOMAIN-ANDA/' /etc/nginx/sites-available/tiket-event
-grep server_name /etc/nginx/sites-available/tiket-event
+sudo nano /etc/nginx/sites-available/tiket-event
 ```
 
-Pada perintah `sed`, ganti `DOMAIN-ANDA` dengan domain Anda (mis. `tiket.sekolahku.id`). Hasil `grep` yang diharapkan:
+`sudo` wajib karena folder `/etc` milik sistem (masukkan password user `deploy` jika diminta). File ini belum ada, jadi
+nano terbuka dengan **layar kosong**. Lalu:
 
-```text
-    server_name tiket.sekolahku.id;
-```
+1. Salin **seluruh** isi kotak di bawah, dari baris `# Nginx untuk Tiket Event` sampai tanda `}` paling akhir, lalu
+   tempel ke nano (klik kanan atau `Ctrl+V`).
+2. Tekan `Ctrl+W`, ketik `server_name`, lalu Enter. Di baris itu, ganti `tiket.domainanda.com` dengan domain Anda
+   (mis. `tiket.sekolahku.id`). Titik koma `;` di akhir baris jangan ikut terhapus.
+3. Simpan dengan `Ctrl+O`, `Enter`, lalu keluar dengan `Ctrl+X`.
 
-### J2. Aktifkan dan uji
-
-```bash
-sudo ln -s /etc/nginx/sites-available/tiket-event /etc/nginx/sites-enabled/
-sudo rm /etc/nginx/sites-enabled/default
-sudo nginx -t
-```
-
-Hasil yang diharapkan:
-
-```text
-nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
-nginx: configuration file /etc/nginx/nginx.conf test is successful
-```
-
-Baru setelah itu muat ulang Nginx:
-
-```bash
-sudo systemctl reload nginx
-```
-
-Buka `http://tiket.domainanda.com` di browser (masih **http**, belum https). Beranda Tiket Event harus tampil dengan
-daftar event. Jika DNS belum aktif, buka `http://IP_VPS`.
-
-> Selalu jalankan `sudo nginx -t` sebelum reload. Konfigurasi yang salah bisa membuat Nginx mati.
-
-Isi file konfigurasinya:
-
-📄 `deploy/nginx.conf`
+**Isi file `/etc/nginx/sites-available/tiket-event`:**
 
 ```nginx
 # Nginx untuk Tiket Event: frontend React dan API Laravel dalam SATU domain.
 #   https://tiket.domainanda.com/        -> React (frontend/dist)
 #   https://tiket.domainanda.com/api/... -> Laravel (backend/public/index.php)
 # Karena satu domain, browser tidak perlu izin CORS.
-#
-# Pasang di VPS (ganti dulu tiket.domainanda.com dengan domain Anda):
-#   sudo cp deploy/nginx.conf /etc/nginx/sites-available/tiket-event
 server {
     listen 80;
     listen [::]:80;
@@ -1297,6 +1273,52 @@ server {
 - `location /` dengan `try_files ... /index.html`: path seperti `/my-tickets` bukan file sungguhan, jadi dijawab dengan
   `index.html`, lalu React Router yang menampilkan halamannya. Tanpa ini, refresh halaman = 404.
 - `client_max_body_size`: batas bawaan Nginx 1 MB. Tanpa baris ini, upload banner 2 MB ditolak (error 413).
+
+Cek domain di file itu:
+
+```bash
+grep server_name /etc/nginx/sites-available/tiket-event
+```
+
+Hasil yang diharapkan (domain Anda sendiri):
+
+```text
+    server_name tiket.sekolahku.id;
+```
+
+Jika masih `tiket.domainanda.com`, domain belum diganti atau file belum disimpan. Buka lagi dengan `sudo nano` lalu
+perbaiki. Saat menyimpan muncul `Permission denied`? Anda lupa `sudo`: keluar tanpa menyimpan (`Ctrl+X`, `N`), lalu
+ulangi dengan `sudo nano`.
+
+### J2. Aktifkan dan uji
+
+```bash
+sudo ln -s /etc/nginx/sites-available/tiket-event /etc/nginx/sites-enabled/
+sudo rm /etc/nginx/sites-enabled/default
+sudo nginx -t
+```
+
+Hasil yang diharapkan:
+
+```text
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+```
+
+Baru setelah itu muat ulang Nginx:
+
+```bash
+sudo systemctl reload nginx
+```
+
+Buka `http://tiket.domainanda.com` di browser (masih **http**, belum https). Beranda Tiket Event harus tampil dengan
+daftar event. Jika DNS belum aktif, buka `http://IP_VPS`.
+
+> Selalu jalankan `sudo nginx -t` sebelum reload. Konfigurasi yang salah bisa membuat Nginx mati.
+
+Jika `nginx -t` menampilkan error (mis. `unexpected end of file` atau `unknown directive`), biasanya isi file
+terpotong atau ada yang terhapus saat menempel. Buka lagi dengan `sudo nano /etc/nginx/sites-available/tiket-event`,
+cocokkan dengan kotak di J1, simpan, lalu ulangi `sudo nginx -t`.
 
 ---
 
@@ -1359,13 +1381,39 @@ dan browser memblokir halaman HTTPS yang memanggil API lewat HTTP.
 
 ## Bagian L — Queue worker dan scheduler
 
+Sama seperti Nginx, kedua file konfigurasi di bagian ini dibuat sendiri di VPS dengan `sudo nano`. Isinya tidak perlu
+diubah sama sekali.
+
 ### L1. Queue worker (pengirim email) dengan Supervisor
 
-🖥️ **VPS (deploy):**
+**Buat file konfigurasi worker** — 🖥️ **VPS (deploy):**
 
 ```bash
-cd /var/www/tiket-event
-sudo cp deploy/supervisor.conf /etc/supervisor/conf.d/tiket-event-worker.conf
+sudo nano /etc/supervisor/conf.d/tiket-event-worker.conf
+```
+
+Tempel seluruh isi kotak berikut, lalu simpan (`Ctrl+O`, `Enter`, `Ctrl+X`):
+
+**Isi file `/etc/supervisor/conf.d/tiket-event-worker.conf`:**
+
+```ini
+; Queue worker Laravel: mengirim email dari antrean (tabel jobs).
+; Supervisor menjalankannya terus-menerus dan menyalakannya lagi jika berhenti.
+[program:tiket-event-worker]
+command=php /var/www/tiket-event/backend/artisan queue:work --sleep=3 --tries=3 --max-time=3600
+user=www-data
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+stopwaitsecs=60
+redirect_stderr=true
+stdout_logfile=/var/www/tiket-event/backend/storage/logs/worker.log
+```
+
+**Jalankan worker:**
+
+```bash
 sudo supervisorctl reread
 sudo supervisorctl update
 sudo supervisorctl status
@@ -1379,30 +1427,28 @@ tiket-event-worker: added process group
 tiket-event-worker               RUNNING   pid 12762, uptime 0:00:03
 ```
 
-📄 `deploy/supervisor.conf`
-
-```ini
-; Queue worker Laravel: mengirim email dari antrean (tabel jobs).
-; Supervisor menjalankannya terus-menerus dan menyalakannya lagi jika berhenti.
-;
-; Pasang di VPS:
-;   sudo cp deploy/supervisor.conf /etc/supervisor/conf.d/tiket-event-worker.conf
-[program:tiket-event-worker]
-command=php /var/www/tiket-event/backend/artisan queue:work --sleep=3 --tries=3 --max-time=3600
-user=www-data
-autostart=true
-autorestart=true
-stopasgroup=true
-killasgroup=true
-stopwaitsecs=60
-redirect_stderr=true
-stdout_logfile=/var/www/tiket-event/backend/storage/logs/worker.log
-```
+Jika `reread` menjawab `No config updates to processes`, file belum tersimpan atau namanya salah. Cek dengan
+`ls /etc/supervisor/conf.d/`: harus ada `tiket-event-worker.conf`.
 
 ### L2. Scheduler (expire otomatis) dengan cron
 
+**Buat file jadwal cron:**
+
 ```bash
-sudo cp deploy/cron /etc/cron.d/tiket-event
+sudo nano /etc/cron.d/tiket-event
+```
+
+Tempel seluruh isi kotak berikut, lalu simpan (`Ctrl+O`, `Enter`, `Ctrl+X`). Baris terakhir harus tetap **satu
+baris** (dari `*` sampai `2>&1`), jangan sampai terpotong menjadi dua.
+
+**Isi file `/etc/cron.d/tiket-event`:**
+
+```text
+# Scheduler Laravel: setiap menit menjalankan jadwal di routes/console.php
+# (orders:expire = batalkan order pending yang lewat batas waktu bayar).
+#
+# menit jam tgl bln hari  user      perintah
+*       *   *   *   *     www-data  cd /var/www/tiket-event/backend && php artisan schedule:run >> /dev/null 2>&1
 ```
 
 Tunggu 1–2 menit, lalu cek bahwa cron sudah menjalankannya:
@@ -1415,19 +1461,6 @@ Hasil yang diharapkan: ada baris seperti
 
 ```text
 CRON[12779]: (www-data) CMD ( cd /var/www/tiket-event/backend && php artisan schedule:run >> /dev/null 2>&1)
-```
-
-📄 `deploy/cron`
-
-```text
-# Scheduler Laravel: setiap menit menjalankan jadwal di routes/console.php
-# (orders:expire = batalkan order pending yang lewat batas waktu bayar).
-#
-# Pasang di VPS:
-#   sudo cp deploy/cron /etc/cron.d/tiket-event
-#
-# menit jam tgl bln hari  user      perintah
-*       *   *   *   *     www-data  cd /var/www/tiket-event/backend && php artisan schedule:run >> /dev/null 2>&1
 ```
 
 💡 Supervisor menggantikan terminal `queue:work`, dan cron menggantikan `schedule:work`. Keduanya berjalan sebagai
@@ -1485,38 +1518,27 @@ npm run test:e2e
 
 ### N1. Deploy ulang setelah ada perubahan kode
 
-Alurnya selalu: ubah kode di laptop → commit & push ke GitHub → jalankan skrip ini di VPS.
+Alurnya selalu: ubah kode di laptop → commit & push ke GitHub → jalankan skrip `deploy.sh` di VPS. Skrip ini
+mengumpulkan semua langkah deploy ulang agar tidak perlu diketik satu per satu.
 
-🖥️ **VPS (deploy):**
+**Buat skripnya (cukup sekali)** — 🖥️ **VPS (deploy):**
 
 ```bash
-bash /var/www/tiket-event/deploy/deploy.sh
+nano ~/deploy.sh
 ```
 
-Hasil yang diharapkan:
+Kali ini **tanpa** `sudo`: skrip disimpan di folder rumah user `deploy` (`/home/deploy`), bukan di dalam folder
+proyek. Tempel seluruh isi kotak berikut, lalu simpan (`Ctrl+O`, `Enter`, `Ctrl+X`):
 
-```text
-==> 1/4 Ambil kode terbaru dari GitHub
-...
-==> 2/4 Backend: dependency, migration, cache
-...
-==> 3/4 Frontend: build ulang
-...
-==> 4/4 Restart queue worker agar memakai kode baru
-   INFO  Broadcasting queue restart signal.
-Selesai! Aplikasi sudah memakai kode terbaru.
-```
-
-📄 `deploy/deploy.sh`
+**Isi file `~/deploy.sh`:**
 
 ```bash
 #!/usr/bin/env bash
 # Deploy ulang setelah ada perubahan kode yang sudah di-push ke GitHub.
-# Jalankan di VPS sebagai user deploy:
-#   bash /var/www/tiket-event/deploy/deploy.sh
+# Jalankan di VPS (tanpa sudo):  bash ~/deploy.sh
 set -euo pipefail                 # berhenti di perintah pertama yang gagal
 
-cd "$(dirname "$0")/.."           # pindah ke folder proyek (induk folder deploy/)
+cd /var/www/tiket-event           # pindah ke folder proyek
 
 echo "==> 1/4 Ambil kode terbaru dari GitHub"
 git pull --ff-only
@@ -1543,6 +1565,27 @@ echo "Selesai! Aplikasi sudah memakai kode terbaru."
 - `set -euo pipefail` membuat skrip berhenti pada perintah pertama yang gagal.
 - `git pull --ff-only` menolak jika ada file yang diubah langsung di VPS. Aturannya: **jangan edit kode di server**.
 - `queue:restart` diperlukan karena worker menyimpan kode lama di memori.
+- Skrip disimpan di luar folder proyek, jadi tidak ikut berubah saat `git pull`.
+
+**Setiap ada perubahan kode:** push dari laptop ke GitHub, lalu 🖥️ **VPS (deploy):**
+
+```bash
+bash ~/deploy.sh
+```
+
+Jalankan **tanpa** `sudo`. Hasil yang diharapkan:
+
+```text
+==> 1/4 Ambil kode terbaru dari GitHub
+...
+==> 2/4 Backend: dependency, migration, cache
+...
+==> 3/4 Frontend: build ulang
+...
+==> 4/4 Restart queue worker agar memakai kode baru
+   INFO  Broadcasting queue restart signal.
+Selesai! Aplikasi sudah memakai kode terbaru.
+```
 
 ### N2. Mengubah `.env`
 
@@ -1633,7 +1676,10 @@ Hanya setelah akun Midtrans diverifikasi: ganti key ke Production, set `MIDTRANS
 | Email tidak terkirim | Worker mati → `sudo supervisorctl status`, lalu baca `worker.log` dan `php artisan queue:failed` |
 | Order pending tidak pernah kedaluwarsa | cron tidak berjalan → cek `/etc/cron.d/tiket-event` dan `sudo journalctl -u cron -n 5` |
 | `journalctl` menulis *You are currently not seeing messages from other users* | Kurang `sudo` → `sudo journalctl -u cron -n 5` |
-| `deploy.sh`: `$'\r': command not found` | Skrip ter-commit dengan line ending CRLF → pastikan `.gitattributes` ikut di-commit |
+| nano: `[ Error writing ... Permission denied ]` | File di `/etc` dibuka tanpa `sudo` → keluar tanpa menyimpan (`Ctrl+X`, `N`), ulangi dengan `sudo nano` |
+| `sudo nginx -t`: `unexpected end of file` / `unknown directive` | Isi config terpotong saat ditempel → `sudo nano /etc/nginx/sites-available/tiket-event`, cocokkan dengan J1 |
+| `bash: /home/deploy/deploy.sh: No such file or directory` | Skrip deploy belum dibuat → buat dulu (N1) |
+| `deploy.sh`: `$'\r': command not found` | Skrip dibuat di Windows lalu diunggah (line ending CRLF) → buat ulang langsung di VPS dengan `nano ~/deploy.sh` (N1) |
 | `git pull` gagal (`Not possible to fast-forward`) | Ada file yang diedit langsung di VPS → `git status`, kembalikan dengan `git checkout -- <file>` |
 
 ---
@@ -1647,6 +1693,8 @@ Hanya setelah akun Midtrans diverifikasi: ganti key ke Production, set `MIDTRANS
 - Tunjukkan `nslookup` di depan kelas (C3 dan C7). Siswa melihat langsung bahwa DNS hanya menerjemahkan nama menjadi IP.
 - Mulai demo dengan tabel "laptop vs VPS" di 0.1. Siswa lebih mudah mengikuti jika tahu setiap langkah menggantikan apa.
 - Tampilkan lembar catatan (0.4) di layar dan isi bersama, agar siswa terbiasa mencatat IP, password, dan key dengan rapi.
+- Di Bagian J, L, dan N siswa membuat file konfigurasi server sendiri dengan nano. Kesalahan yang paling sering: lupa
+  `sudo`, atau isi terpotong saat ditempel. `sudo nginx -t` dan `sudo supervisorctl status` langsung menunjukkannya.
 - Momen yang paling berkesan untuk ditunjukkan: refresh `/my-tickets` sebelum dan sesudah `try_files`; gembok HTTPS
   setelah Certbot; scan QR memakai kamera HP; lalu smoke test Playwright yang berjalan terhadap domain asli.
 - Setelah demo, data uji bisa dibersihkan dengan `php artisan migrate:fresh --seed --force`, lalu ganti lagi password

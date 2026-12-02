@@ -143,7 +143,7 @@ Prompt (`PS C:\...>`, `ubuntu@...$`) **tidak ikut diketik**. Ketik hanya perinta
   [Bagian P](#bagian-p--masalah-umum-di-sumopod) sebelum lanjut.
 - Blok perintah yang berisi beberapa baris boleh ditempel sekaligus.
 
-**Cara memakai nano** (editor teks di terminal, dipakai di Bagian I dan J):
+**Cara memakai nano** (editor teks di terminal, dipakai di Bagian I, J, K, M, dan O):
 
 | Tombol | Fungsi |
 |---|---|
@@ -153,6 +153,9 @@ Prompt (`PS C:\...>`, `ubuntu@...$`) **tidak ikut diketik**. Ketik hanya perinta
 | Klik kanan / `Ctrl+V` | Menempel teks dari laptop |
 | `Ctrl+O`, lalu `Enter` | **Menyimpan** file |
 | `Ctrl+X` | Keluar. Jika ditanya *Save modified buffer?*, tekan `Y` lalu `Enter` |
+
+Jika file yang dibuka belum ada, nano menampilkan layar kosong dan file baru dibuat saat disimpan. Cara ini dipakai
+untuk membuat file konfigurasi server di Bagian K, M, dan O.
 
 ---
 
@@ -964,29 +967,82 @@ berhasil selama ada baris `✓ built in`.
 
 ## Bagian K — Konfigurasi Nginx
 
-Nginx perlu tahu domain Anda dan letak file aplikasi. Konfigurasinya sudah disiapkan di `deploy/nginx.conf`; tinggal
-disalin dan diisi domain.
+Nginx perlu tahu domain Anda dan letak file aplikasi. Untuk itu kita **membuat sendiri** satu file konfigurasi di VPS
+dengan nano. File ini tidak ada di proyek Anda; isinya tinggal disalin dari panduan ini.
 
-**K1. Salin file konfigurasi** — 🖥️ **VPS:**
-
-```bash
-cd /var/www/tiket-event
-sudo cp deploy/nginx.conf /etc/nginx/sites-available/tiket-event
-```
-
-**K2. Tulis domain Anda ke file itu.** File `deploy/nginx.conf` berisi alamat contoh `tiket.domainanda.com`. Perintah
-`sed` di bawah menggantinya dengan domain Anda. Siapkan dulu perintahnya di Notepad: ganti **hanya** tulisan
-`DOMAIN-ANDA` di belakang, tulisan `tiket.domainanda.com` di depan **jangan** diubah.
+**K1. Buat file konfigurasi** — 🖥️ **VPS:**
 
 ```bash
-sudo sed -i 's/tiket.domainanda.com/DOMAIN-ANDA/' /etc/nginx/sites-available/tiket-event
+sudo nano /etc/nginx/sites-available/tiket-event
 ```
 
-Contoh untuk domain `domainanda.my.id`:
+Wajib memakai `sudo`, karena folder `/etc` milik sistem. File ini belum ada, jadi nano terbuka dengan **layar kosong**.
+Salin **seluruh** isi kotak di bawah, dari baris `# Nginx untuk Tiket Event` sampai tanda `}` paling akhir. Lalu
+tempel ke nano dengan klik kanan atau `Ctrl+V`.
 
-```bash
-sudo sed -i 's/tiket.domainanda.com/domainanda.my.id/' /etc/nginx/sites-available/tiket-event
+**Isi file `/etc/nginx/sites-available/tiket-event`:**
+
+```nginx
+# Nginx untuk Tiket Event: frontend React dan API Laravel dalam SATU domain.
+#   https://domainanda.my.id/        -> React (frontend/dist)
+#   https://domainanda.my.id/api/... -> Laravel (backend/public/index.php)
+# Karena satu domain, browser tidak perlu izin CORS.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name domainanda.my.id;
+
+    # Halaman React hasil "npm run build"
+    root /var/www/tiket-event/frontend/dist;
+    index index.html;
+
+    server_tokens off;          # sembunyikan versi Nginx
+    client_max_body_size 5M;    # batas upload (banner maksimal 2 MB)
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # API Laravel: semua request /api/... dijalankan oleh index.php milik Laravel
+    location /api/ {
+        root /var/www/tiket-event/backend/public;
+        try_files $uri /index.php?$query_string;
+    }
+
+    # File upload (banner), tersedia setelah "php artisan storage:link"
+    location /storage/ {
+        root /var/www/tiket-event/backend/public;
+        try_files $uri =404;
+    }
+
+    # Satu-satunya file PHP yang boleh dijalankan
+    location = /index.php {
+        root /var/www/tiket-event/backend/public;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root/index.php;
+        fastcgi_pass unix:/run/php/php-fpm.sock;
+    }
+
+    # JS/CSS hasil build punya hash di namanya, jadi aman di-cache selama 1 tahun
+    location /assets/ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    # React Router: path yang bukan file (mis. /my-tickets) dijawab dengan index.html
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
 ```
+
+**K2. Tulis domain Anda di file itu.** Masih di nano:
+
+1. Tekan `Ctrl+W`, ketik `server_name`, lalu Enter. Kursor pindah ke baris `server_name domainanda.my.id;`.
+2. Tekan `End` untuk ke ujung baris. Hapus `domainanda.my.id;` dengan `Backspace`.
+3. Ketik domain Anda **beserta titik koma** di akhirnya, mis. `tiketku.my.id;`.
+4. Simpan dengan `Ctrl+O`, lalu `Enter`. Keluar dengan `Ctrl+X`.
+
+Hanya baris `server_name` yang perlu diganti. Tulisan `domainanda.my.id` di baris komentar (`#`) boleh dibiarkan.
 
 Cek hasilnya:
 
@@ -994,11 +1050,17 @@ Cek hasilnya:
 grep server_name /etc/nginx/sites-available/tiket-event
 ```
 
-Hasil yang diharapkan (domain Anda sendiri, bukan `tiket.domainanda.com` dan bukan `DOMAIN-ANDA`):
+Hasil yang diharapkan berisi domain Anda sendiri, mis.:
 
 ```text
-    server_name domainanda.my.id;
+    server_name tiketku.my.id;
 ```
+
+Jika masih tertulis `domainanda.my.id`, domain belum diganti atau file belum disimpan. Buka lagi dengan
+`sudo nano /etc/nginx/sites-available/tiket-event` lalu ulangi K2.
+
+💡 Saat menyimpan muncul `[ Error writing ... Permission denied ]`? Anda lupa `sudo`. Keluar tanpa menyimpan
+(`Ctrl+X`, tekan `N`), lalu ulangi K1 dengan `sudo nano`.
 
 **K3. Aktifkan, uji, lalu muat ulang:**
 
@@ -1016,8 +1078,13 @@ nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
 ```
 
-Buka `http://domainanda.my.id`: beranda Tiket Event harus tampil dengan daftar event. Isi file konfigurasi dan
-penjelasannya ada di [panduan DigitalOcean, Bagian J](P10b-deploy-vps.md#bagian-j--konfigurasi-nginx).
+Jika `nginx -t` menampilkan error (mis. `unexpected end of file` atau `unknown directive`), biasanya isi file
+terpotong atau ada yang terhapus saat menempel. Buka lagi dengan `sudo nano /etc/nginx/sites-available/tiket-event`,
+cocokkan dengan kotak di K1, simpan, lalu jalankan lagi `sudo nginx -t` sampai hasilnya `successful`. Setelah itu
+baru `sudo systemctl reload nginx`.
+
+Buka `http://domainanda.my.id`: beranda Tiket Event harus tampil dengan daftar event. Penjelasan isi file konfigurasi
+ada di [panduan DigitalOcean, Bagian J](P10b-deploy-vps.md#bagian-j--konfigurasi-nginx).
 
 ✅ **Selesai jika:** `http://domainanda.my.id` menampilkan beranda Tiket Event dengan daftar event.
 
@@ -1079,13 +1146,39 @@ Hasil yang diharapkan: `Congratulations, all simulated renewals succeeded`.
 
 ## Bagian M — Queue worker dan scheduler
 
+Sama seperti Nginx, kedua file konfigurasi di bagian ini dibuat sendiri di VPS dengan `sudo nano`. Isinya tidak perlu
+diubah sama sekali.
+
 ### M1. Queue worker (pengirim email) dengan Supervisor
 
-🖥️ **VPS:**
+**Buat file konfigurasi worker** — 🖥️ **VPS:**
 
 ```bash
-cd /var/www/tiket-event
-sudo cp deploy/supervisor.conf /etc/supervisor/conf.d/tiket-event-worker.conf
+sudo nano /etc/supervisor/conf.d/tiket-event-worker.conf
+```
+
+Tempel seluruh isi kotak berikut, lalu simpan (`Ctrl+O`, `Enter`, `Ctrl+X`):
+
+**Isi file `/etc/supervisor/conf.d/tiket-event-worker.conf`:**
+
+```ini
+; Queue worker Laravel: mengirim email dari antrean (tabel jobs).
+; Supervisor menjalankannya terus-menerus dan menyalakannya lagi jika berhenti.
+[program:tiket-event-worker]
+command=php /var/www/tiket-event/backend/artisan queue:work --sleep=3 --tries=3 --max-time=3600
+user=www-data
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+stopwaitsecs=60
+redirect_stderr=true
+stdout_logfile=/var/www/tiket-event/backend/storage/logs/worker.log
+```
+
+**Jalankan worker:**
+
+```bash
 sudo supervisorctl reread
 sudo supervisorctl update
 sudo supervisorctl status
@@ -1099,12 +1192,28 @@ tiket-event-worker: added process group
 tiket-event-worker               RUNNING   pid 18608, uptime 0:00:03
 ```
 
+Jika `reread` menjawab `No config updates to processes`, file belum tersimpan atau namanya salah. Cek dengan
+`ls /etc/supervisor/conf.d/`: harus ada `tiket-event-worker.conf`.
+
 ### M2. Scheduler (expire otomatis) dengan cron
 
-🖥️ **VPS:**
+**Buat file jadwal cron** — 🖥️ **VPS:**
 
 ```bash
-sudo cp deploy/cron /etc/cron.d/tiket-event
+sudo nano /etc/cron.d/tiket-event
+```
+
+Tempel seluruh isi kotak berikut, lalu simpan (`Ctrl+O`, `Enter`, `Ctrl+X`). Baris terakhir harus tetap **satu
+baris** (dari `*` sampai `2>&1`), jangan sampai terpotong menjadi dua.
+
+**Isi file `/etc/cron.d/tiket-event`:**
+
+```text
+# Scheduler Laravel: setiap menit menjalankan jadwal di routes/console.php
+# (orders:expire = batalkan order pending yang lewat batas waktu bayar).
+#
+# menit jam tgl bln hari  user      perintah
+*       *   *   *   *     www-data  cd /var/www/tiket-event/backend && php artisan schedule:run >> /dev/null 2>&1
 ```
 
 Tunggu 1–2 menit, lalu cek:
@@ -1115,7 +1224,9 @@ sudo journalctl -u cron -n 5
 
 Hasil yang diharapkan: ada baris berisi `(www-data) CMD ( cd /var/www/tiket-event/backend && php artisan schedule:run ...`.
 
-Isi kedua file konfigurasi dijelaskan di [panduan DigitalOcean, Bagian L](P10b-deploy-vps.md#bagian-l--queue-worker-dan-scheduler).
+Jika setelah 2 menit baris itu belum muncul, buka lagi file cron dengan `sudo nano /etc/cron.d/tiket-event` dan
+cocokkan isinya dengan kotak di atas. Penjelasan kedua file konfigurasi ada di
+[panduan DigitalOcean, Bagian L](P10b-deploy-vps.md#bagian-l--queue-worker-dan-scheduler).
 
 ✅ **Selesai jika:** `sudo supervisorctl status` menampilkan `RUNNING`, dan `journalctl` menampilkan baris `schedule:run`.
 
@@ -1177,13 +1288,56 @@ Penjelasannya ada di [panduan DigitalOcean, M3](P10b-deploy-vps.md#m3-smoke-test
 
 ### O1. Deploy ulang setelah ada perubahan kode
 
-Push perubahan dari laptop ke GitHub, lalu 🖥️ **VPS:**
+Setiap kali kode berubah, langkah di server selalu sama: ambil kode terbaru, pasang dependency, migration, build
+ulang, restart worker. Agar tidak mengetik satu per satu, langkah itu dikumpulkan dalam satu skrip `deploy.sh`.
+
+**Buat skripnya (cukup sekali)** — 🖥️ **VPS:**
 
 ```bash
-bash /var/www/tiket-event/deploy/deploy.sh
+nano ~/deploy.sh
 ```
 
-Hasil yang diharapkan:
+Kali ini **tanpa** `sudo`: skrip disimpan di folder rumah user `ubuntu` (`/home/ubuntu`), bukan di dalam folder
+proyek. Tempel seluruh isi kotak berikut, lalu simpan (`Ctrl+O`, `Enter`, `Ctrl+X`):
+
+**Isi file `~/deploy.sh`:**
+
+```bash
+#!/usr/bin/env bash
+# Deploy ulang setelah ada perubahan kode yang sudah di-push ke GitHub.
+# Jalankan di VPS (tanpa sudo):  bash ~/deploy.sh
+set -euo pipefail                 # berhenti di perintah pertama yang gagal
+
+cd /var/www/tiket-event           # pindah ke folder proyek
+
+echo "==> 1/4 Ambil kode terbaru dari GitHub"
+git pull --ff-only
+
+echo "==> 2/4 Backend: dependency, migration, cache"
+cd backend
+composer install --no-dev --optimize-autoloader --no-interaction
+php artisan migrate --force
+php artisan optimize              # cache config, route, event, dan view
+
+echo "==> 3/4 Frontend: build ulang"
+cd ../frontend
+npm ci
+npm run build
+
+echo "==> 4/4 Restart queue worker agar memakai kode baru"
+cd ../backend
+php artisan queue:restart
+
+echo "Selesai! Aplikasi sudah memakai kode terbaru."
+```
+
+**Setiap ada perubahan kode:** push dari laptop ke GitHub, lalu 🖥️ **VPS:**
+
+```bash
+bash ~/deploy.sh
+```
+
+Jalankan **tanpa** `sudo`. Hasil yang diharapkan:
 
 ```text
 ==> 1/4 Ambil kode terbaru dari GitHub
@@ -1195,6 +1349,10 @@ Hasil yang diharapkan:
 ==> 4/4 Restart queue worker agar memakai kode baru
 Selesai! Aplikasi sudah memakai kode terbaru.
 ```
+
+💡 `git pull --ff-only` menolak jika ada file proyek yang diedit langsung di VPS. Aturannya: **ubah kode di laptop**,
+bukan di server. Penjelasan lengkap skrip ada di
+[panduan DigitalOcean, N1](P10b-deploy-vps.md#n1-deploy-ulang-setelah-ada-perubahan-kode).
 
 ### O2. Mengubah `.env`
 
@@ -1285,6 +1443,9 @@ sudo timedatectl set-timezone Asia/Jakarta
 | GitHub: `Deploy keys are disabled for this repository` | Organisasi mematikan deploy key → aktifkan di pengaturan organisasi ([H2b](#h2b-jika-repo-privat-memakai-deploy-key)) |
 | `git@github.com: Permission denied (publickey)` | Deploy key belum ditambahkan atau terpotong saat disalin → ulangi H2b |
 | Swap jadi 4 GB | Swap ditambah lagi padahal sudah ada → tidak berbahaya, tetapi tidak perlu (E5) |
+| nano: `[ Error writing ... Permission denied ]` | File di `/etc` dibuka tanpa `sudo` → keluar tanpa menyimpan (`Ctrl+X`, `N`), ulangi dengan `sudo nano` |
+| `sudo nginx -t`: `unexpected end of file` / `unknown directive` | Isi config terpotong saat ditempel → `sudo nano /etc/nginx/sites-available/tiket-event`, cocokkan dengan K1 |
+| `bash: /home/ubuntu/deploy.sh: No such file or directory` | Skrip deploy belum dibuat → buat dulu ([O1](#o1-deploy-ulang-setelah-ada-perubahan-kode)) |
 | `sudo certbot renew --dry-run` diam beberapa menit | Normal jika dijalankan lewat skrip tanpa terminal (Certbot menunggu acak sampai 8 menit). Dari terminal biasa langsung berjalan |
 | Masalah lain (502, 404 saat refresh, 413, email tidak terkirim, dll.) | Lihat [tabel masalah umum panduan DigitalOcean](P10b-deploy-vps.md#bagian-o--masalah-umum-dan-solusinya) |
 
@@ -1297,6 +1458,8 @@ sudo timedatectl set-timezone Asia/Jakarta
 - Mulai demo dengan tabel "laptop vs VPS" (0.1) dan tabel "bedanya dengan DigitalOcean" (0.3), agar siswa tahu bahwa
   langkah intinya sama di penyedia mana pun.
 - Tunjukkan halaman **Configuration** VPS: kesalahan memilih Ubuntu 24.04 adalah jebakan paling umum di Sumopod.
+- Di Bagian K, M, dan O siswa membuat file konfigurasi server sendiri dengan nano. Kesalahan yang paling sering: lupa
+  `sudo`, atau isi terpotong saat ditempel. `sudo nginx -t` dan `sudo supervisorctl status` langsung menunjukkannya.
 - Momen yang paling berkesan untuk ditunjukkan: `nslookup` yang mengembalikan IP VPS, gembok HTTPS setelah Certbot,
   baris `"Veritrans"` di `access.log` saat siswa membayar, lalu scan QR memakai kamera HP.
 - Ingatkan siswa: password jangan dikirim lewat chat atau grup. Jika terlanjur, segera ganti dengan `passwd` (password VPS)
