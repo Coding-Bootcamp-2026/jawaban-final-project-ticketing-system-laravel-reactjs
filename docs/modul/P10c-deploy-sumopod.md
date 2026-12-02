@@ -936,6 +936,7 @@ VITE_MIDTRANS_SNAP_URL=https://app.sandbox.midtrans.com/snap/snap.js
 Perhatikan `VITE_API_URL` diawali `https://` dan diakhiri `/api`. Simpan (`Ctrl+O`, `Enter`, `Ctrl+X`), lalu build:
 
 ```bash
+sudo apt install npm
 npm ci
 npm run build
 ```
